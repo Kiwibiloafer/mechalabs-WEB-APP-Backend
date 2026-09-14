@@ -1,0 +1,37 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Mosquitto ACL — MechaLabs Topic Access Control
+# ─────────────────────────────────────────────────────────────────────────────
+#
+# Pattern variables:
+#   %u = username (MQTT client's username)
+#   %c = clientId
+#
+# Format:
+#   user <username>
+#   topic [read|write|readwrite] <topic>
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ─── Backend service (full access to all MechaLabs topics) ───────────────────
+user backend
+topic readwrite mechalabs/#
+
+# ─── Device access (each device may only use its own deviceId topics) ─────────
+# NOTE: Mosquitto supports %u pattern substitution in topic patterns
+# Each device authenticates with username = deviceId
+# This restricts a device to only its own topics
+
+# Devices can publish telemetry and state
+pattern write mechalabs/v1/devices/%u/telemetry
+pattern write mechalabs/v1/devices/%u/state
+
+# Devices can read commands sent to them
+pattern read mechalabs/v1/devices/%u/command
+
+# Devices can publish command acknowledgments
+pattern write mechalabs/v1/devices/%u/command/ack
+
+# ─────────────────────────────────────────────────────────────────────────────
+# NOTE: The backend user has superuser access via 'topic readwrite mechalabs/#'
+# Individual device users are created via: mosquitto_passwd /mosquitto/config/passwd <deviceId>
+# Run: docker exec mechalabs-mosquitto mosquitto_passwd /mosquitto/config/passwd <deviceId>
+# ─────────────────────────────────────────────────────────────────────────────

@@ -1,2 +1,32 @@
+# Dependencies
 node_modules/
+
+# Build output
+dist/
+
+# Environment variables — NEVER commit real .env
 .env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.log
+pino-*.log
+
+# Prisma
+prisma/*.db
+
+# Docker secrets (if generated locally)
+docker/mosquitto/passwd
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/settings.json
+.idea/
+
+# Test coverage
+coverage/

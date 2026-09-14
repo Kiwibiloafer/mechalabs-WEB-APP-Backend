@@ -1,0 +1,186 @@
+// This is your Prisma schema file
+// Learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RBAC — Roles & Permissions
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Role {
+  id          String           @id @default(uuid())
+  name        String           @unique
+  description String?
+  permissions RolePermission[]
+  users       User[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@map("roles")
+}
+
+model Permission {
+  id    String           @id @default(uuid())
+  name  String           @unique
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Users
+// ─────────────────────────────────────────────────────────────────────────────
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  firstName    String?
+  lastName     String?
+  roleId       String
+  role         Role      @relation(fields: [roleId], references: [id])
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  devices      Device[]
+
+  @@map("users")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Devices
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum DeviceStatus {
+  ONLINE
+  OFFLINE
+  UNKNOWN
+}
+
+model Device {
+  id              String            @id @default(uuid())
+  deviceId        String            @unique // human-readable, used in MQTT topics
+  name            String
+  description     String?
+  ownerId         String
+  owner           User              @relation(fields: [ownerId], references: [id])
+  status          DeviceStatus      @default(UNKNOWN)
+  firmwareVersion String?
+  lastSeenAt      DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  credential      DeviceCredential?
+  datastreams     Datastream[]
+  commands        Command[]
+
+  @@index([ownerId])
+  @@index([status])
+  @@index([lastSeenAt])
+  @@map("devices")
+}
+
+model DeviceCredential {
+  id         String   @id @default(uuid())
+  deviceId   String   @unique
+  device     Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  secretHash String   // hashed MQTT password
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("device_credentials")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Datastreams — fully custom, no hardcoded types
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum DataType {
+  INTEGER
+  DOUBLE
+  BOOLEAN
+  STRING
+}
+
+enum DatastreamCategory {
+  SENSOR
+  ACTUATOR
+  STATUS
+  CUSTOM
+}
+
+enum DatastreamDirection {
+  READ
+  WRITE
+  READ_WRITE
+}
+
+model Datastream {
+  id        String              @id @default(uuid())
+  deviceId  String
+  device    Device              @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  key       String              // machine-readable MQTT/API identifier
+  name      String              // human-readable display name
+  dataType  DataType
+  unit      String?             // nullable free-form: "°C", "RPM", "%" etc
+  category  DatastreamCategory
+  direction DatastreamDirection
+  minValue  Float?
+  maxValue  Float?
+  isActive  Boolean             @default(true)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  commands  Command[]
+
+  @@unique([deviceId, key])     // a device cannot have duplicate stream keys
+  @@index([deviceId])
+  @@map("datastreams")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Commands
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum CommandStatus {
+  PENDING
+  SENT
+  SUCCESS
+  FAILED
+  TIMEOUT
+}
+
+model Command {
+  id           String        @id @default(uuid())
+  deviceId     String
+  device       Device        @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  datastreamId String
+  datastream   Datastream    @relation(fields: [datastreamId], references: [id])
+  value        String        // stored as string, parsed on delivery
+  status       CommandStatus @default(PENDING)
+  sentAt       DateTime?
+  ackedAt      DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([deviceId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("commands")
+}
