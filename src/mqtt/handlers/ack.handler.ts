@@ -1,7 +1,9 @@
 import { commandRepository } from '../../repositories/command.repository';
+import { deviceRepository } from '../../repositories/device.repository';
 import { logger } from '../../config/logger';
 import { CommandStatus } from '@prisma/client';
 import { z } from 'zod';
+import { broadcastToDevice } from '../../websocket/server';
 
 const ackPayloadSchema = z.object({
   commandId: z.string().uuid(),
@@ -26,8 +28,24 @@ export const handleAckMessage = async (deviceId: string, payloadBuffer: Buffer):
       return;
     }
 
+    const device = await deviceRepository.findById(command.deviceId);
+    if (!device) {
+      logger.warn({ commandId, deviceId }, 'Command belongs to unknown device');
+      return;
+    }
+
     const nextStatus = status === 'SUCCESS' ? CommandStatus.SUCCESS : CommandStatus.FAILED;
     await commandRepository.updateStatus(commandId, nextStatus);
+
+    // Broadcast WebSocket event for real-time updates
+    broadcastToDevice(device.deviceId, {
+      type: 'command.updated',
+      deviceId: device.deviceId,
+      data: {
+        commandId: command.id,
+        status: nextStatus,
+      },
+    });
 
     logger.debug({ commandId, deviceId, status: nextStatus }, 'Command status updated by device ACK');
   } catch (err) {

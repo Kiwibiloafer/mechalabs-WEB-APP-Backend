@@ -2,6 +2,7 @@ import { deviceRepository } from '../../repositories/device.repository';
 import { logger } from '../../config/logger';
 import { DeviceStatus } from '@prisma/client';
 import { z } from 'zod';
+import { broadcastToDevice } from '../../websocket/server';
 
 const statePayloadSchema = z.object({
   status: z.nativeEnum(DeviceStatus),
@@ -26,6 +27,14 @@ export const handleStateMessage = async (deviceId: string, payloadBuffer: Buffer
     }
 
     await deviceRepository.updateStatus(deviceId, status);
+
+    // Broadcast WebSocket event for real-time updates
+    broadcastToDevice(deviceId, {
+      type: 'device.status',
+      deviceId,
+      data: { status },
+    });
+
     logger.debug({ deviceId, status }, 'Device state updated');
   } catch (err) {
     logger.error({ err, deviceId }, 'Error handling device state message');

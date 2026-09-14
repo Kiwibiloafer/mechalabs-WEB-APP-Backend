@@ -5,6 +5,7 @@ import { connectPrisma, disconnectPrisma } from './config/database';
 import { closeInflux } from './config/influxdb';
 import { connectMqtt, disconnectMqtt } from './mqtt/client';
 import { commandService } from './services/command.service';
+import { setupWebSocket, closeWebSocket } from './websocket/server';
 
 let timeoutInterval: NodeJS.Timeout | null = null;
 
@@ -33,7 +34,11 @@ async function bootstrap() {
     const server = app.listen(env.PORT, () => {
       logger.info(`🚀 MechaLabs Backend running on port ${env.PORT} [${env.NODE_ENV}]`);
       logger.info(`   Health: http://localhost:${env.PORT}/api/v1/health`);
+      logger.info(`   WebSocket: ws://localhost:${env.PORT}/ws`);
     });
+
+    // 5. Setup WebSocket server
+    setupWebSocket(server);
 
     // ─── Graceful shutdown ──────────────────────────────────────────────────
     const shutdown = async (signal: string) => {
@@ -45,6 +50,7 @@ async function bootstrap() {
 
       server.close(async () => {
         logger.info('HTTP server closed.');
+        closeWebSocket();
         await disconnectMqtt();
         await closeInflux();
         await disconnectPrisma();

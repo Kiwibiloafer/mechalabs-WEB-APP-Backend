@@ -5,6 +5,7 @@ import { publishCommand } from '../mqtt/client';
 import { AppError } from '../errors/AppError';
 import { Command, CommandStatus, DatastreamDirection } from '@prisma/client';
 import { logger } from '../config/logger';
+import { broadcastToDevice } from '../websocket/server';
 
 export const commandService = {
   async sendCommand(
@@ -51,6 +52,19 @@ export const commandService = {
 
       // 3. Update status to SENT
       const updated = await commandRepository.updateStatus(command.id, CommandStatus.SENT);
+      
+      // Broadcast WebSocket event for real-time updates
+      broadcastToDevice(device.deviceId, {
+        type: 'command.updated',
+        deviceId: device.deviceId,
+        data: {
+          commandId: updated.id,
+          status: updated.status,
+          datastream: datastream.key,
+          value: input.value,
+        },
+      });
+      
       return updated;
     } catch (err) {
       logger.error({ err, commandId: command.id }, 'Failed to publish command to MQTT broker');

@@ -3,6 +3,7 @@ import { writeTelemetryPoint, flushTelemetry } from '../../config/influxdb';
 import { logger } from '../../config/logger';
 import { DeviceStatus } from '@prisma/client';
 import { z } from 'zod';
+import { broadcastToDevice } from '../../websocket/server';
 
 const telemetryPayloadSchema = z.object({
   timestamp: z.string().datetime().optional(),
@@ -45,6 +46,16 @@ export const handleTelemetryMessage = async (deviceId: string, payloadBuffer: Bu
     await deviceRepository.update(device.id, {
       status: DeviceStatus.ONLINE,
       lastSeenAt: date,
+    });
+
+    // Broadcast WebSocket event for real-time updates
+    broadcastToDevice(deviceId, {
+      type: 'telemetry.updated',
+      deviceId,
+      data: {
+        timestamp: date.toISOString(),
+        data,
+      },
     });
 
     logger.debug({ deviceId, keys: Object.keys(data) }, 'Telemetry processed and written to InfluxDB');
