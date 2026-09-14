@@ -1,0 +1,36 @@
+import { commandRepository } from '../../repositories/command.repository';
+import { logger } from '../../config/logger';
+import { CommandStatus } from '@prisma/client';
+import { z } from 'zod';
+
+const ackPayloadSchema = z.object({
+  commandId: z.string().uuid(),
+  status: z.enum(['SUCCESS', 'FAILED']),
+  timestamp: z.string().datetime().optional(),
+});
+
+export const handleAckMessage = async (deviceId: string, payloadBuffer: Buffer): Promise<void> => {
+  try {
+    const raw = JSON.parse(payloadBuffer.toString('utf8'));
+    const parsed = ackPayloadSchema.safeParse(raw);
+
+    if (!parsed.success) {
+      logger.warn({ deviceId, errors: parsed.error.flatten().fieldErrors }, 'Invalid ACK payload format');
+      return;
+    }
+
+    const { commandId, status } = parsed.data;
+    const command = await commandRepository.findById(commandId);
+    if (!command) {
+      logger.warn({ commandId, deviceId }, 'ACK received for unknown command');
+      return;
+    }
+
+    const nextStatus = status === 'SUCCESS' ? CommandStatus.SUCCESS : CommandStatus.FAILED;
+    await commandRepository.updateStatus(commandId, nextStatus);
+
+    logger.debug({ commandId, deviceId, status: nextStatus }, 'Command status updated by device ACK');
+  } catch (err) {
+    logger.error({ err, deviceId }, 'Error handling command ACK message');
+  }
+};
