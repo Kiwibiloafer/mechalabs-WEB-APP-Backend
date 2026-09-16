@@ -1,5 +1,14 @@
 import { Request, Response, NextFunction } from 'express';
 import { authService } from '../services/auth.service';
+import { UserWithRole } from '../repositories/user.repository';
+
+declare global {
+  namespace Express {
+    interface Request {
+      user?: UserWithRole;
+    }
+  }
+}
 
 export const authController = {
   async register(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -46,7 +55,15 @@ export const authController = {
   },
 
   async me(req: Request, res: Response): Promise<void> {
-    const user = req.user!;
+    const user = req.user;
+    if (!user) {
+      res.status(401).json({
+        success: false,
+        error: { code: 'UNAUTHORIZED', message: 'Authentication required' },
+      });
+      return;
+    }
+
     res.status(200).json({
       success: true,
       data: {
@@ -55,7 +72,7 @@ export const authController = {
         firstName: user.firstName,
         lastName: user.lastName,
         role: user.role.name,
-        permissions: user.role.permissions.map((p) => p.permission.name),
+        permissions: user.role.permissions.map((p: { permission: { name: string } }) => p.permission.name),
         createdAt: user.createdAt,
       },
     });

@@ -2,7 +2,6 @@ import { Server as HTTPServer } from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
 import { verifyAccessToken } from '../utils/jwt';
 import { logger } from '../config/logger';
-import { getUserById } from '../services/auth.service';
 
 // ─── Types ──────────────────────────────────────────────────────────────
 interface AuthenticatedWebSocket extends WebSocket {

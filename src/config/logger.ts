@@ -27,10 +27,11 @@ export const logger = pino({
       };
     },
     err: (err: any) => {
+      const redactedErr = redactObject(err) as Record<string, unknown>;
       return {
         message: err.message,
         stack: err.stack,
-        ...redactObject(err),
+        ...redactedErr,
       };
     },
   },

@@ -1,7 +1,15 @@
 import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken } from '../utils/jwt';
-import { userRepository } from '../repositories/user.repository';
+import { userRepository, UserWithRole } from '../repositories/user.repository';
 import { AppError } from '../errors/AppError';
+
+declare global {
+  namespace Express {
+    interface Request {
+      user?: UserWithRole;
+    }
+  }
+}
 
 export const authenticate = async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -54,7 +62,7 @@ export const requirePermission = (...permissions: string[]) => {
       return next(AppError.unauthorized('Authentication required', 'UNAUTHORIZED'));
     }
 
-    const userPermissions = new Set(req.user.role.permissions.map((p) => p.permission.name));
+    const userPermissions = new Set(req.user.role.permissions.map((p: { permission: { name: string } }) => p.permission.name));
     const hasAllPermissions = permissions.every((p) => userPermissions.has(p));
 
     if (!hasAllPermissions) {
