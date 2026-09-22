@@ -160,6 +160,31 @@ Authorization: Bearer <token>
 }
 ```
 
+### Regenerate Device Secret
+
+Rotate device MQTT password with user password verification:
+
+```http
+POST /devices/{id}/regenerate-secret
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "accountPassword": "MyAccountPassword123!"
+}
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "deviceId": "ESP32-LIVING-ROOM-001",
+    "deviceSecret": "sec_7a8f9b2c3d4e5f6a7b8c9d0e1f2a3b4c"
+  }
+}
+```
+
 ## Datastreams
 
 ### Create Datastream
@@ -451,6 +476,72 @@ All endpoints may return error responses:
     "message": "An unexpected error occurred"
   }
 }
+```
+
+## Admin API
+
+All admin endpoints require Bearer token with **ADMIN** role.
+
+### Platform Statistics
+```http
+GET /admin/stats
+Authorization: Bearer <token>
+```
+Returns total users, active users, total devices, and online devices count.
+
+### User Management
+
+```http
+# List users with device counts
+GET /admin/users?skip=0&take=50
+Authorization: Bearer <token>
+
+# Create user with designated role
+POST /admin/users
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "email": "technician@mechalabs.io",
+  "password": "Password123!",
+  "firstName": "John",
+  "lastName": "Doe",
+  "roleId": "role-uuid"
+}
+
+# Inspect devices of a specific user
+GET /admin/users/{id}/devices
+Authorization: Bearer <token>
+
+# Update role of a user
+PATCH /admin/users/{id}/role
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{ "roleId": "role-uuid" }
+
+# Toggle active status
+PATCH /admin/users/{id}/toggle
+Authorization: Bearer <token>
+
+# Permanently delete user (cascades to devices)
+DELETE /admin/users/{id}
+Authorization: Bearer <token>
+```
+
+### Global Devices Registry
+```http
+# List all devices across the entire platform
+GET /admin/devices?skip=0&take=100
+Authorization: Bearer <token>
+```
+Returns all registered devices with their owner profile.
+
+### Role Directory
+```http
+# List all roles, permissions, and member counts
+GET /admin/roles
+Authorization: Bearer <token>
 ```
 
 ## Rate Limiting

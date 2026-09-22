@@ -19,6 +19,7 @@ Authorization: Bearer <access_token>
 4. [Datastreams](#datastreams)
 5. [Telemetry](#telemetry)
 6. [Commands](#commands)
+7. [Admin](#admin)
 
 ---
 
@@ -470,6 +471,44 @@ Authorization: Bearer <access_token>
 ```
 
 **Function:** Delete device and all associated data (datastreams, commands, etc.)
+
+---
+
+### POST /api/v1/devices/:id/regenerate-secret
+Rotate and regenerate the MQTT device secret. Requires account password verification.
+
+**Authentication:** Required  
+**Permission:** `DEVICE_UPDATE` or `ADMIN` role
+
+**Request:**
+```http
+POST /api/v1/devices/ESP32-DEVICE-001/regenerate-secret
+Authorization: Bearer <access_token>
+Content-Type: application/json
+```
+
+**Request Body:**
+```json
+{
+  "accountPassword": "Password123!"
+}
+```
+
+**Request Body Validation:**
+- `accountPassword`: User's account password (required for security re-verification)
+
+**Response (200 OK):**
+```json
+{
+  "success": true,
+  "data": {
+    "deviceId": "ESP32-DEVICE-001",
+    "deviceSecret": "sec_7a8f9b2c3d4e5f6a7b8c9d0e1f2a3b4c"
+  }
+}
+```
+
+**Function:** Verifies the user's password, invalidates the previous MQTT credential hash, stores a new hash, and returns the plaintext secret once.
 
 ---
 
@@ -1007,6 +1046,373 @@ All endpoints follow consistent error response format:
   "error": {
     "code": "INTERNAL_ERROR",
     "message": "An internal server error occurred"
+  }
+}
+```
+
+---
+
+## 👑 Admin
+
+All `/api/v1/admin/*` endpoints require authentication and **ADMIN** role (`requireRole('ADMIN')`).
+
+---
+
+### GET /api/v1/admin/stats
+Retrieve platform-wide statistics.
+
+**Authentication:** Required  
+**Role:** `ADMIN`
+
+**Request:**
+```http
+GET /api/v1/admin/stats
+Authorization: Bearer <access_token>
+```
+
+**Response (200 OK):**
+```json
+{
+  "success": true,
+  "data": {
+    "users": {
+      "total": 42,
+      "active": 39,
+      "inactive": 3
+    },
+    "devices": {
+      "total": 128,
+      "online": 84,
+      "offline": 44
+    }
+  }
+}
+```
+
+---
+
+### GET /api/v1/admin/roles
+List all configured roles with permission mappings and assigned user counts.
+
+**Authentication:** Required  
+**Role:** `ADMIN`
+
+**Request:**
+```http
+GET /api/v1/admin/roles
+Authorization: Bearer <access_token>
+```
+
+**Response (200 OK):**
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "role_uuid_admin",
+      "name": "ADMIN",
+      "description": "Full platform administrator",
+      "permissions": [
+        { "permission": { "id": "p1", "name": "USER_MANAGE" } },
+        { "permission": { "id": "p2", "name": "DEVICE_DELETE" } }
+      ],
+      "_count": { "users": 2 },
+      "createdAt": "2026-09-17T12:00:00.000Z",
+      "updatedAt": "2026-09-17T12:00:00.000Z"
+    }
+  ]
+}
+```
+
+---
+
+### GET /api/v1/admin/users
+List all platform users with device counts (paginated).
+
+**Authentication:** Required  
+**Role:** `ADMIN`
+
+**Query Parameters:**
+- `skip` (optional): Number of records to skip
+- `take` (optional): Number of records to return
+
+**Request:**
+```http
+GET /api/v1/admin/users?skip=0&take=50
+Authorization: Bearer <access_token>
+```
+
+**Response (200 OK):**
+```json
+{
+  "success": true,
+  "data": {
+    "users": [
+      {
+        "id": "user_uuid",
+        "email": "engineer@mechalabs.io",
+        "firstName": "Alex",
+        "lastName": "Rider",
+        "isActive": true,
+        "lastLoginAt": "2026-09-22T08:00:00.000Z",
+        "createdAt": "2026-09-17T12:00:00.000Z",
+        "updatedAt": "2026-09-22T08:00:00.000Z",
+        "role": {
+          "id": "role_uuid",
+          "name": "OPERATOR"
+        },
+        "_count": {
+          "devices": 5
+        }
+      }
+    ],
+    "total": 42
+  }
+}
+```
+
+---
+
+### POST /api/v1/admin/users
+Create a new user account with a designated role (admin-initiated).
+
+**Authentication:** Required  
+**Role:** `ADMIN`
+
+**Request:**
+```http
+POST /api/v1/admin/users
+Authorization: Bearer <access_token>
+Content-Type: application/json
+```
+
+**Request Body:**
+```json
+{
+  "email": "technician@mechalabs.io",
+  "password": "SecurePassword123!",
+  "firstName": "John",
+  "lastName": "Doe",
+  "roleId": "role_uuid_operator"
+}
+```
+
+**Request Body Validation:**
+- `email`: Valid email address (required)
+- `password`: String, min 8 characters (required)
+- `roleId`: Valid role UUID (required)
+- `firstName`: String (optional)
+- `lastName`: String (optional)
+
+**Response (201 Created):**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "user_uuid",
+    "email": "technician@mechalabs.io",
+    "firstName": "John",
+    "lastName": "Doe",
+    "role": {
+      "id": "role_uuid_operator",
+      "name": "OPERATOR"
+    },
+    "isActive": true,
+    "createdAt": "2026-09-22T12:00:00.000Z"
+  }
+}
+```
+
+---
+
+### GET /api/v1/admin/users/:id
+Retrieve single user profile with device count.
+
+**Authentication:** Required  
+**Role:** `ADMIN`
+
+**Request:**
+```http
+GET /api/v1/admin/users/user_uuid
+Authorization: Bearer <access_token>
+```
+
+**Response (200 OK):**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "user_uuid",
+    "email": "engineer@mechalabs.io",
+    "firstName": "Alex",
+    "lastName": "Rider",
+    "isActive": true,
+    "role": { "id": "role_uuid", "name": "USER" },
+    "_count": { "devices": 3 }
+  }
+}
+```
+
+---
+
+### GET /api/v1/admin/users/:id/devices
+Retrieve all devices belonging to a specific user (allows inspection and management by administrators).
+
+**Authentication:** Required  
+**Role:** `ADMIN`
+
+**Request:**
+```http
+GET /api/v1/admin/users/user_uuid/devices
+Authorization: Bearer <access_token>
+```
+
+**Response (200 OK):**
+```json
+{
+  "success": true,
+  "data": {
+    "devices": [
+      {
+        "id": "device_uuid",
+        "deviceId": "ESP32-LATHE-01",
+        "name": "Lathe RPM Monitor",
+        "status": "ONLINE",
+        "firmwareVersion": "2.1.0",
+        "lastSeenAt": "2026-09-22T10:00:00.000Z"
+      }
+    ],
+    "total": 1
+  }
+}
+```
+
+---
+
+### PATCH /api/v1/admin/users/:id/role
+Change the assigned role of a user.
+
+**Authentication:** Required  
+**Role:** `ADMIN`
+
+**Request:**
+```http
+PATCH /api/v1/admin/users/user_uuid/role
+Authorization: Bearer <access_token>
+Content-Type: application/json
+```
+
+**Request Body:**
+```json
+{
+  "roleId": "role_uuid_admin"
+}
+```
+
+**Response (200 OK):**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "user_uuid",
+    "email": "engineer@mechalabs.io",
+    "role": {
+      "id": "role_uuid_admin",
+      "name": "ADMIN"
+    }
+  }
+}
+```
+
+---
+
+### PATCH /api/v1/admin/users/:id/toggle
+Toggle a user account active/inactive. Note: Administrators cannot deactivate their own account.
+
+**Authentication:** Required  
+**Role:** `ADMIN`
+
+**Request:**
+```http
+PATCH /api/v1/admin/users/user_uuid/toggle
+Authorization: Bearer <access_token>
+```
+
+**Response (200 OK):**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "user_uuid",
+    "email": "engineer@mechalabs.io",
+    "isActive": false
+  }
+}
+```
+
+---
+
+### DELETE /api/v1/admin/users/:id
+Permanently delete a user account. Safely cascades in a database transaction to delete all devices, datastreams, commands, and credentials owned by this user. Note: Administrators cannot delete their own account.
+
+**Authentication:** Required  
+**Role:** `ADMIN`
+
+**Request:**
+```http
+DELETE /api/v1/admin/users/user_uuid
+Authorization: Bearer <access_token>
+```
+
+**Response (200 OK):**
+```json
+{
+  "success": true,
+  "message": "User deleted successfully"
+}
+```
+
+---
+
+### GET /api/v1/admin/devices
+Global device registry across all platform accounts (paginated). Includes owner metadata.
+
+**Authentication:** Required  
+**Role:** `ADMIN`
+
+**Query Parameters:**
+- `skip` (optional): Number of records to skip
+- `take` (optional): Number of records to return
+
+**Request:**
+```http
+GET /api/v1/admin/devices?skip=0&take=100
+Authorization: Bearer <access_token>
+```
+
+**Response (200 OK):**
+```json
+{
+  "success": true,
+  "data": {
+    "devices": [
+      {
+        "id": "device_uuid",
+        "deviceId": "ESP32-PUMP-01",
+        "name": "Coolant Pump",
+        "status": "ONLINE",
+        "firmwareVersion": "1.0.4",
+        "lastSeenAt": "2026-09-22T11:45:00.000Z",
+        "createdAt": "2026-09-18T09:00:00.000Z",
+        "owner": {
+          "id": "owner_uuid",
+          "email": "plant-manager@factory.com",
+          "firstName": "Sarah",
+          "lastName": "Connor"
+        }
+      }
+    ],
+    "total": 128
   }
 }
 ```

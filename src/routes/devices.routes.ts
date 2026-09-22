@@ -5,7 +5,11 @@ import { telemetryController } from '../controllers/telemetry.controller';
 import { commandController } from '../controllers/command.controller';
 import { authenticate, requirePermission } from '../middleware/auth.middleware';
 import { validate } from '../middleware/validate.middleware';
-import { createDeviceSchema, updateDeviceSchema } from '../validators/device.validator';
+import {
+  createDeviceSchema,
+  updateDeviceSchema,
+  regenerateSecretSchema,
+} from '../validators/device.validator';
 import {
   createDatastreamSchema,
   updateDatastreamSchema,
@@ -37,6 +41,14 @@ router.patch(
 );
 
 router.delete('/:id', requirePermission('DEVICE_DELETE'), deviceController.delete);
+
+// ─── Regenerate Device Secret ──────────────────────────────────────────────
+router.post(
+  '/:id/regenerate-secret',
+  requirePermission('DEVICE_UPDATE'),
+  validate(regenerateSecretSchema),
+  deviceController.regenerateSecret,
+);
 
 // ─── Datastream Endpoints (nested under device) ────────────────────────────
 router.get(

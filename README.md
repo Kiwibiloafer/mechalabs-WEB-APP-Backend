@@ -97,17 +97,31 @@ npm test
 npm run test:watch
 
 # Run specific test file
-npm test -- tests/phase4-auth.test.ts
-```
+## 📚 Documentation Directory
+
+Complete system documentation is available in the [`docs/`](docs/) directory:
+
+| Guide | Description |
+|---|---|
+| 📐 [**Architecture & System Design**](docs/ARCHITECTURE.md) | Multi-engine persistence (Postgres + InfluxDB), relational cascading transactions, MQTT ingest, and command state machines |
+| 📑 [**API Routes (Full Specification)**](docs/API_ROUTES.md) | Complete reference for all endpoints, schemas, Zod validation, HTTP status codes, and permissions |
+| ⚡ [**API Quick Reference**](docs/API_DOCUMENTATION.md) | Condensed API guide with sample request & response payloads |
+| 🔌 [**ESP32 Integration Guide**](docs/ESP32_INTEGRATION.md) | Hardware connection guide, C++ sketches (PubSubClient + TLS), and best practices |
+| 📡 [**MQTT Topics Reference**](docs/MQTT_TOPICS.md) | Telemetry, state, and command topics with QoS specifications |
+
+---
 
 ## 📡 API Endpoints
 
+Base URL: `http://localhost:3000/api/v1`
+
 ### Authentication
 
-- `POST /register` - Register new user
-- `POST /login` - Login and get tokens
-- `POST /refresh` - Refresh access token
-- `GET /me` - Get current user info
+- `POST /auth/register` - Register new user
+- `POST /auth/login` - Login and get tokens
+- `POST /auth/refresh` - Refresh access token
+- `GET /auth/me` - Get current authenticated user profile
+- `POST /auth/logout` - Invalidate session
 
 ### Devices
 
@@ -116,6 +130,7 @@ npm test -- tests/phase4-auth.test.ts
 - `GET /devices/:id` - Get device details
 - `PATCH /devices/:id` - Update device
 - `DELETE /devices/:id` - Delete device
+- `POST /devices/:id/regenerate-secret` - Rotate device MQTT password with account password verification
 
 ### Datastreams
 
@@ -127,13 +142,25 @@ npm test -- tests/phase4-auth.test.ts
 
 ### Telemetry
 
-- `GET /devices/:deviceId/telemetry` - Query historical telemetry
+- `GET /telemetry/:id` - Query historical InfluxDB telemetry time-series
 
 ### Commands
 
-- `POST /devices/:deviceId/commands` - Send command to device
-- `GET /devices/:deviceId/commands` - List device commands
-- `GET /devices/:deviceId/commands/:commandId` - Get command status
+- `POST /devices/:deviceId/commands` - Dispatch actuator command via MQTT downstream
+- `GET /devices/:deviceId/commands` - List device command dispatch history
+
+### Admin (Requires ADMIN Role)
+
+- `GET /admin/stats` - Platform-wide statistics (users and device counts)
+- `GET /admin/roles` - List configured roles with permissions and member counts
+- `GET /admin/users` - List all users (paginated) with device counts
+- `POST /admin/users` - Create user with custom role assignment
+- `GET /admin/users/:id` - Get single user details
+- `GET /admin/users/:id/devices` - Inspect all devices owned by specific user
+- `PATCH /admin/users/:id/role` - Assign new role to user
+- `PATCH /admin/users/:id/toggle` - Toggle active/inactive status
+- `DELETE /admin/users/:id` - Delete user account with transactional cascade
+- `GET /admin/devices` - Global registry of all devices platform-wide with owner info
 
 ## 🔌 WebSocket Connection
 

@@ -1,7 +1,8 @@
 import crypto from 'crypto';
 import { deviceRepository } from '../repositories/device.repository';
+import { userRepository } from '../repositories/user.repository';
 import { CreateDeviceInput, UpdateDeviceInput } from '../validators/device.validator';
-import { hashPassword } from '../utils/password';
+import { hashPassword, verifyPassword } from '../utils/password';
 import { AppError } from '../errors/AppError';
 import { Device } from '@prisma/client';
 
@@ -79,5 +80,42 @@ export const deviceService = {
   async delete(idOrDeviceId: string, userId: string, role: string): Promise<void> {
     const device = await this.findByIdOrDeviceId(idOrDeviceId, userId, role);
     await deviceRepository.delete(device.id);
+  },
+
+  /**
+   * Regenerate the MQTT device secret.
+   * Requires account password verification before rotating the secret.
+   * Returns the new plaintext secret (shown once, then hashed & stored).
+   */
+  async regenerateSecret(
+    idOrDeviceId: string,
+    userId: string,
+    role: string,
+    accountPassword: string,
+  ): Promise<{ deviceId: string; deviceSecret: string }> {
+    // 1. Verify device ownership / admin access
+    const device = await this.findByIdOrDeviceId(idOrDeviceId, userId, role);
+
+    // 2. Verify the caller's account password
+    const user = await userRepository.findByEmail(
+      (await userRepository.findById(userId))!.email,
+    );
+    if (!user) {
+      throw AppError.unauthorized('User not found', 'UNAUTHORIZED');
+    }
+    const passwordValid = await verifyPassword(user.passwordHash, accountPassword);
+    if (!passwordValid) {
+      throw AppError.unauthorized('Incorrect account password', 'INVALID_CREDENTIALS');
+    }
+
+    // 3. Generate and store new secret
+    const plainSecret = `sec_${crypto.randomBytes(16).toString('hex')}`;
+    const secretHash = await hashPassword(plainSecret);
+    await deviceRepository.upsertCredential(device.id, secretHash);
+
+    return {
+      deviceId: device.deviceId,
+      deviceSecret: plainSecret,
+    };
   },
 };

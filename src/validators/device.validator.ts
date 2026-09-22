@@ -22,5 +22,12 @@ export const updateDeviceSchema = z.object({
   }),
 });
 
+export const regenerateSecretSchema = z.object({
+  body: z.object({
+    accountPassword: z.string().min(1, 'Account password is required'),
+  }),
+});
+
 export type CreateDeviceInput = z.infer<typeof createDeviceSchema>['body'];
 export type UpdateDeviceInput = z.infer<typeof updateDeviceSchema>['body'];
+export type RegenerateSecretInput = z.infer<typeof regenerateSecretSchema>['body'];

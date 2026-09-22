@@ -3,6 +3,7 @@ import healthRouter from './health.routes';
 
 import authRouter from './auth.routes';
 import devicesRouter from './devices.routes';
+import adminRouter from './admin.routes';
 
 const router = Router();
 
@@ -14,5 +15,8 @@ router.use('/auth', authRouter);
 
 // ─── Device & Datastream routes ───────────────────────────────────────────
 router.use('/devices', devicesRouter);
+
+// ─── Admin routes (ADMIN role only) ───────────────────────────────────────
+router.use('/admin', adminRouter);
 
 export default router;

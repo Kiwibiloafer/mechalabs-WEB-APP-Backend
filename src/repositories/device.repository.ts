@@ -46,6 +46,25 @@ export const deviceRepository = {
   },
 
   /**
+   * List ALL devices across all users (admin view) with owner info.
+   */
+  async findAllWithOwner(params: { skip?: number; take?: number } = {}) {
+    const [devices, total] = await Promise.all([
+      prisma.device.findMany({
+        ...params,
+        include: {
+          owner: {
+            select: { id: true, email: true, firstName: true, lastName: true },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.device.count(),
+    ]);
+    return { devices, total };
+  },
+
+  /**
    * Create a new device.
    */
   async create(data: {

@@ -79,4 +79,21 @@ export const deviceController = {
       next(error);
     }
   },
+
+  async regenerateSecret(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await deviceService.regenerateSecret(
+        Array.isArray(req.params.id) ? req.params.id[0] : req.params.id,
+        req.user!.id,
+        req.user!.role.name,
+        req.body.accountPassword,
+      );
+      res.status(200).json({
+        success: true,
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  },
 };
