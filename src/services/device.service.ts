@@ -5,6 +5,7 @@ import { CreateDeviceInput, UpdateDeviceInput } from '../validators/device.valid
 import { hashPassword, verifyPassword } from '../utils/password';
 import { AppError } from '../errors/AppError';
 import { Device } from '@prisma/client';
+import { registerMqttCredential, removeMqttCredential } from '../utils/mosquitto';
 
 export const deviceService = {
   async create(userId: string, input: CreateDeviceInput) {
@@ -30,6 +31,9 @@ export const deviceService = {
     const plainSecret = `sec_${crypto.randomBytes(16).toString('hex')}`;
     const secretHash = await hashPassword(plainSecret);
     await deviceRepository.upsertCredential(device.id, secretHash);
+
+    // Register the device in Mosquitto passwd file so it can connect immediately
+    await registerMqttCredential(device.deviceId, plainSecret);
 
     return {
       device,
@@ -80,6 +84,8 @@ export const deviceService = {
   async delete(idOrDeviceId: string, userId: string, role: string): Promise<void> {
     const device = await this.findByIdOrDeviceId(idOrDeviceId, userId, role);
     await deviceRepository.delete(device.id);
+    // Remove device credentials from Mosquitto so it can no longer connect
+    await removeMqttCredential(device.deviceId);
   },
 
   /**
@@ -112,6 +118,9 @@ export const deviceService = {
     const plainSecret = `sec_${crypto.randomBytes(16).toString('hex')}`;
     const secretHash = await hashPassword(plainSecret);
     await deviceRepository.upsertCredential(device.id, secretHash);
+
+    // Update Mosquitto passwd with the new credential
+    await registerMqttCredential(device.deviceId, plainSecret);
 
     return {
       deviceId: device.deviceId,

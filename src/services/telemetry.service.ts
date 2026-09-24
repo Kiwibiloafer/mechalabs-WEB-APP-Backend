@@ -10,7 +10,7 @@ export interface TelemetryQueryParams {
 }
 
 export interface TelemetryPoint {
-  timestamp: string;
+  time: string;       // ISO timestamp — matches frontend TelemetryPoint type
   datastream: string;
   value: number | boolean | string;
 }
@@ -28,7 +28,7 @@ export const telemetryService = {
 
     const rangeStart = params.from || '-24h';
     const rangeStop = params.to || 'now()';
-    const limit = Math.min(Math.max(params.limit || 100, 1), 100);
+    const limit = Math.min(Math.max(params.limit || 100, 1), 1000);
 
     let fluxFilter = `r._measurement == "telemetry" and r.deviceId == "${device.deviceId}"`;
     if (params.datastream) {
@@ -50,7 +50,7 @@ export const telemetryService = {
         next(row, tableMetadata) {
           const o = tableMetadata.toObject(row);
           points.push({
-            timestamp: o._time,
+            time: o._time,       // 'time' matches TelemetryPoint type used by frontend
             datastream: o.datastream,
             value: o._value,
           });

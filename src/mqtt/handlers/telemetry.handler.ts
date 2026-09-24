@@ -6,7 +6,8 @@ import { z } from 'zod';
 import { broadcastToDevice } from '../../websocket/server';
 
 const telemetryPayloadSchema = z.object({
-  timestamp: z.string().datetime().optional(),
+  // Accept ISO string, Unix seconds, or Unix milliseconds
+  timestamp: z.union([z.string().datetime(), z.number()]).optional(),
   data: z.record(z.union([z.number(), z.boolean(), z.string()])),
 });
 
@@ -21,7 +22,26 @@ export const handleTelemetryMessage = async (deviceId: string, payloadBuffer: Bu
     }
 
     const { timestamp, data } = parsed.data;
-    const date = timestamp ? new Date(timestamp) : new Date();
+    let date: Date;
+    if (timestamp === undefined) {
+      date = new Date();
+    } else if (typeof timestamp === 'number') {
+      // Unix seconds (<1e12) → convert to ms; otherwise treat as ms directly
+      date = new Date(timestamp < 1e12 ? timestamp * 1000 : timestamp);
+    } else {
+      date = new Date(timestamp);
+    }
+
+    // Sanity check: reject timestamps before 2020-01-01 (e.g. Arduino millis() values)
+    // and fall back to server time to avoid InfluxDB retention policy violations
+    const MIN_VALID_DATE = new Date('2020-01-01T00:00:00Z');
+    if (date < MIN_VALID_DATE) {
+      logger.warn(
+        { deviceId, receivedTimestamp: timestamp, resolvedDate: date.toISOString() },
+        'Timestamp too old (likely Arduino millis()), using server time instead',
+      );
+      date = new Date();
+    }
 
     const device = await deviceRepository.findByDeviceId(deviceId);
     if (!device) {

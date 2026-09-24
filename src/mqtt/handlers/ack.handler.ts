@@ -8,7 +8,8 @@ import { broadcastToDevice } from '../../websocket/server';
 const ackPayloadSchema = z.object({
   commandId: z.string().uuid(),
   status: z.enum(['SUCCESS', 'FAILED']),
-  timestamp: z.string().datetime().optional(),
+  // Accept ISO string or Unix number (from Arduino NTP/millis)
+  timestamp: z.union([z.string().datetime(), z.number()]).optional(),
 });
 
 export const handleAckMessage = async (deviceId: string, payloadBuffer: Buffer): Promise<void> => {

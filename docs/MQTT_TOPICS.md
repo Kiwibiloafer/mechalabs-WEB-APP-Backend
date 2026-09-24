@@ -37,7 +37,7 @@ Device IDs should be unique identifiers for your ESP32 devices. Examples:
 ```
 
 **Fields:**
-- `timestamp` (optional): ISO 8601 timestamp. If omitted, server uses receive time.
+- `timestamp` (optional): ISO 8601 string or numeric Unix epoch timestamp (seconds or milliseconds). If omitted or invalid (e.g. Arduino `millis()` < 2020), server automatically uses current receive time.
 - `data`: Object containing key-value pairs of sensor readings
   - Keys must match datastream keys configured in the backend
   - Values can be numbers, booleans, or strings
@@ -133,12 +133,14 @@ Device IDs should be unique identifiers for your ESP32 devices. Examples:
 - **Command ACK:** QoS 1 (at least once) - Must be delivered
 
 ## Security
-
+ 
 ### Authentication
-
+ 
 MQTT clients authenticate using username/password:
-- **Username:** Device ID (e.g., `ESP32-LIVING-ROOM-001`)
-- **Password:** Device credential (configured in backend)
+- **Username:** Device ID (e.g., `DEV-4A9AE932`)
+- **Password:** Device secret generated during device registration (e.g., `sec_749d11c9...`)
+
+> **Automatic Provisioning:** The MechaLabs backend automatically synchronizes device credentials with Mosquitto's password file upon creation or credential regeneration, issuing a `SIGHUP` reload to the Mosquitto container. No manual broker editing is necessary.
 
 ### Authorization
 

@@ -182,3 +182,4 @@ Client dispatches command
    - `requireRole('ADMIN')` enforces administrative isolation across `/api/v1/admin/*` endpoints.
    - Device ownership checks (`findByIdOrDeviceId`) allow access only to the device owner or users with the `ADMIN` role.
 4. **Rate Limiting**: Sliding-window rate limiters prevent brute-force attacks against authentication endpoints.
+5. **Automatic Mosquitto Password Sync**: Device credentials are automatically hashed via `mosquitto_passwd` inside the Mosquitto container and synced to the password file with a zero-downtime `SIGHUP` reload, enabling instant hardware connectivity upon device registration.

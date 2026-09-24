@@ -58,8 +58,11 @@ export const datastreamRepository = {
 
   /**
    * Delete a datastream.
+   * Cascades by deleting all associated commands first to avoid FK constraint.
    */
   async delete(id: string): Promise<void> {
+    // Delete associated commands first (FK: commands.datastreamId → datastreams.id)
+    await prisma.command.deleteMany({ where: { datastreamId: id } });
     await prisma.datastream.delete({ where: { id } });
   },
 };

@@ -1,6 +1,6 @@
 # MechaLabs API Documentation
 
-Base URL: `http://localhost:3000/api/v1`
+Base URL: `http://localhost:3001/api/v1`
 
 ## Authentication
 
@@ -64,17 +64,24 @@ Content-Type: application/json
 {
   "success": true,
   "data": {
-    "id": "device-id",
-    "deviceId": "ESP32-LIVING-ROOM-001",
-    "name": "Living Room Sensor",
-    "description": "Temperature and humidity sensor",
-    "status": "OFFLINE",
-    "lastSeenAt": null,
-    "createdAt": "2024-01-15T10:00:00Z",
-    "userId": "user-id"
+    "device": {
+      "id": "device-uuid",
+      "deviceId": "ESP32-LIVING-ROOM-001",
+      "name": "Living Room Sensor",
+      "description": "Temperature and humidity sensor",
+      "status": "OFFLINE",
+      "lastSeenAt": null,
+      "createdAt": "2024-01-15T10:00:00Z",
+      "ownerId": "user-id"
+    },
+    "credentials": {
+      "deviceId": "ESP32-LIVING-ROOM-001",
+      "deviceSecret": "sec_749d11c961316bc57991e3101c01718c"
+    }
   }
 }
 ```
+> **Note:** The backend automatically registers these credentials in the Mosquitto broker password file. Store `deviceSecret` safely, as it will not be shown again.
 
 ### List Devices
 
@@ -312,16 +319,22 @@ GET /devices/ESP32-LIVING-ROOM-001/telemetry?datastream=temperature&limit=10
 ```json
 {
   "success": true,
-  "data": [
-    {
-      "time": "2024-01-15T10:30:00Z",
-      "value": 25.5
-    },
-    {
-      "time": "2024-01-15T10:29:55Z",
-      "value": 25.3
-    }
-  ]
+  "data": {
+    "deviceId": "ESP32-LIVING-ROOM-001",
+    "count": 2,
+    "points": [
+      {
+        "time": "2024-01-15T10:30:00Z",
+        "datastream": "temperature",
+        "value": 25.5
+      },
+      {
+        "time": "2024-01-15T10:29:55Z",
+        "datastream": "temperature",
+        "value": 25.3
+      }
+    ]
+  }
 }
 ```
 

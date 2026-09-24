@@ -2,7 +2,7 @@
 
 Complete API documentation for MechaLabs Backend system. This document includes all available endpoints, methods, request/response formats, and permissions.
 
-**Base URL:** `http://localhost:3000/api/v1`
+**Base URL:** `http://localhost:3001/api/v1`
 
 **Authentication:** Most endpoints require Bearer token in Authorization header:
 ```
@@ -776,20 +776,22 @@ Authorization: Bearer <access_token>
 ```json
 {
   "success": true,
-  "data": [
-    {
-      "time": "2026-09-17T12:00:00.000Z",
-      "datastream": "temperature",
-      "value": 25.5,
-      "deviceId": "ESP32-DEVICE-001"
-    },
-    {
-      "time": "2026-09-17T12:01:00.000Z",
-      "datastream": "temperature",
-      "value": 26.0,
-      "deviceId": "ESP32-DEVICE-001"
-    }
-  ]
+  "data": {
+    "deviceId": "ESP32-DEVICE-001",
+    "count": 2,
+    "points": [
+      {
+        "time": "2026-09-17T12:00:00.000Z",
+        "datastream": "temperature",
+        "value": 25.5
+      },
+      {
+        "time": "2026-09-17T12:01:00.000Z",
+        "datastream": "temperature",
+        "value": 26.0
+      }
+    ]
+  }
 }
 ```
 
