@@ -45,6 +45,8 @@ export const handleAckMessage = async (deviceId: string, payloadBuffer: Buffer):
       data: {
         commandId: command.id,
         status: nextStatus,
+        datastream: (command as any).datastream?.key,
+        value: command.value,
       },
     });
 
