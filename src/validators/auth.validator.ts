@@ -7,6 +7,14 @@ export const registerSchema = z.object({
     name: z.string().min(2, 'Name must be at least 2 characters long').max(100).optional(),
     firstName: z.string().min(1).max(100).optional(),
     lastName: z.string().max(100).optional(),
+    agreedToTerms: z
+      .boolean({
+        required_error: 'You must accept the Terms of Service',
+        invalid_type_error: 'agreedToTerms must be a boolean',
+      })
+      .refine((val) => val === true, {
+        message: 'You must accept the Terms of Service to create an account',
+      }),
   }),
 });
 

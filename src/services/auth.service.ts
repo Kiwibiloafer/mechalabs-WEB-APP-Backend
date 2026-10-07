@@ -32,6 +32,8 @@ export const authService = {
       firstName,
       lastName,
       roleId: defaultRole.id,
+      agreedToTerms: input.agreedToTerms,
+      agreedToTermsAt: input.agreedToTerms ? new Date() : undefined,
     });
 
     const accessToken = signAccessToken({

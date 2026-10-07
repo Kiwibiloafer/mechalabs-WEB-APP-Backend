@@ -127,6 +127,9 @@ export const adminService = {
       firstName: input.firstName,
       lastName: input.lastName,
       roleId: input.roleId,
+      // Admin-created users are treated as having accepted terms on behalf of the org
+      agreedToTerms: true,
+      agreedToTermsAt: new Date(),
     });
 
     return {

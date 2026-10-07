@@ -51,6 +51,8 @@ export const userRepository = {
     firstName?: string;
     lastName?: string;
     roleId: string;
+    agreedToTerms: boolean;
+    agreedToTermsAt?: Date;
   }): Promise<User> {
     return prisma.user.create({ data });
   },
